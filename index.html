@@ -1,0 +1,1636 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>上海团队股权与项目收益计算器</title>
+    <style>
+        /* ========== 密码验证层样式 ========== */
+        .lock-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0f172a 100%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 99999;
+            transition: opacity 0.6s ease, visibility 0.6s ease;
+        }
+        .lock-screen.hidden {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+        .lock-card {
+            background: rgba(30, 41, 59, 0.95);
+            border: 1px solid #475569;
+            border-radius: 16px;
+            padding: 48px 40px;
+            max-width: 420px;
+            width: 90%;
+            text-align: center;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+            backdrop-filter: blur(10px);
+        }
+        .lock-icon {
+            font-size: 3em;
+            margin-bottom: 16px;
+        }
+        .lock-title {
+            font-size: 1.5em;
+            color: #f59e0b;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+        .lock-subtitle {
+            color: #94a3b8;
+            font-size: 0.9em;
+            margin-bottom: 32px;
+        }
+        .lock-question {
+            background: rgba(15, 23, 42, 0.8);
+            border: 1px solid #475569;
+            border-radius: 10px;
+            padding: 16px 20px;
+            margin-bottom: 20px;
+            color: #f1f5f9;
+            font-size: 1.05em;
+            text-align: left;
+        }
+        .lock-question-label {
+            color: #f59e0b;
+            font-size: 0.8em;
+            font-weight: 600;
+            margin-bottom: 6px;
+            display: block;
+        }
+        .lock-input {
+            width: 100%;
+            padding: 14px 16px;
+            background: #0f172a;
+            border: 2px solid #475569;
+            border-radius: 10px;
+            color: #f1f5f9;
+            font-size: 1.1em;
+            text-align: center;
+            letter-spacing: 2px;
+            transition: border-color 0.3s, box-shadow 0.3s;
+            margin-bottom: 16px;
+        }
+        .lock-input:focus {
+            outline: none;
+            border-color: #f59e0b;
+            box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.2);
+        }
+        .lock-input.error {
+            border-color: #ef4444;
+            animation: shake 0.4s ease;
+        }
+        .lock-btn {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, #f59e0b, #f97316);
+            border: none;
+            border-radius: 10px;
+            color: white;
+            font-size: 1.1em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .lock-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(245, 158, 11, 0.4);
+        }
+        .lock-error-msg {
+            color: #ef4444;
+            font-size: 0.85em;
+            margin-top: 12px;
+            min-height: 20px;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        .lock-error-msg.show {
+            opacity: 1;
+        }
+        .lock-hint {
+            color: #64748b;
+            font-size: 0.8em;
+            margin-top: 20px;
+        }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-8px); }
+            40% { transform: translateX(8px); }
+            60% { transform: translateX(-4px); }
+            80% { transform: translateX(4px); }
+        }
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .lock-card {
+            animation: fadeInUp 0.6s ease;
+        }
+
+        /* ========== 原有样式 ========== */
+        :root {
+            --primary: #0f172a;
+            --secondary: #1e293b;
+            --accent: #334155;
+            --highlight: #f59e0b;
+            --danger: #ef4444;
+            --success: #22c55e;
+            --info: #3b82f6;
+            --text: #f1f5f9;
+            --text-dim: #94a3b8;
+            --border: #475569;
+            --bg-card: #1e293b;
+            --bg-input: #0f172a;
+            --bg-rule: #172033;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            background: var(--primary);
+            color: var(--text);
+            line-height: 1.7;
+            padding: 20px;
+        }
+        .container { max-width: 1200px; margin: 0 auto; }
+        h1 {
+            text-align: center;
+            font-size: 2em;
+            margin-bottom: 8px;
+            background: linear-gradient(135deg, var(--highlight), #f97316);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .subtitle {
+            text-align: center;
+            color: var(--text-dim);
+            margin-bottom: 32px;
+            font-size: 0.95em;
+        }
+        .section {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 28px;
+            margin-bottom: 24px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+        }
+        .section-title {
+            font-size: 1.25em;
+            color: var(--highlight);
+            margin-bottom: 18px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 600;
+        }
+        .formula-box {
+            background: var(--bg-input);
+            border-left: 4px solid var(--info);
+            padding: 16px 20px;
+            margin: 12px 0;
+            border-radius: 0 8px 8px 0;
+            font-family: 'Consolas', 'Courier New', monospace;
+            font-size: 0.95em;
+            color: #a5f3fc;
+            overflow-x: auto;
+            line-height: 2;
+        }
+        .formula-box .var { color: #93c5fd; font-weight: bold; }
+        .formula-box .op { color: #c4b5fd; }
+        .formula-box .num { color: #fdba74; }
+        .formula-box .desc { color: #94a3b8; font-family: sans-serif; font-size: 0.9em; }
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; }
+        .grid-4 { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 16px; }
+        @media (max-width: 768px) {
+            .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+        }
+        .input-group {
+            margin-bottom: 16px;
+        }
+        .input-group label {
+            display: block;
+            font-size: 0.9em;
+            color: var(--text-dim);
+            margin-bottom: 6px;
+        }
+        .input-group input, .input-group select {
+            width: 100%;
+            padding: 10px 14px;
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text);
+            font-size: 1em;
+            transition: border-color 0.3s;
+        }
+        .input-group input:focus, .input-group select:focus {
+            outline: none;
+            border-color: var(--highlight);
+        }
+        .input-group .range-hint {
+            font-size: 0.8em;
+            color: var(--text-dim);
+            margin-top: 4px;
+        }
+        .member-card {
+            background: var(--secondary);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 16px;
+        }
+        .member-card .member-title {
+            font-size: 1.1em;
+            color: var(--highlight);
+            margin-bottom: 12px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid var(--border);
+            font-weight: 600;
+        }
+        .coefficient-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 12px 0;
+            font-size: 0.9em;
+        }
+        .coefficient-table th, .coefficient-table td {
+            padding: 12px 14px;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+            vertical-align: top;
+        }
+        .coefficient-table th {
+            color: var(--highlight);
+            font-weight: 600;
+            background: var(--bg-input);
+        }
+        .coefficient-table td { color: var(--text-dim); }
+        .coefficient-table .range { color: #4ade80; font-weight: bold; }
+        .coefficient-table .formula-impact { color: #93c5fd; font-size: 0.85em; }
+        .btn-calc {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(135deg, var(--highlight), #f97316);
+            border: none;
+            border-radius: 10px;
+            color: white;
+            font-size: 1.1em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            margin-top: 20px;
+        }
+        .btn-calc:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(245, 158, 11, 0.4);
+        }
+        .result-section {
+            background: linear-gradient(135deg, var(--secondary), var(--accent));
+            border: 2px solid var(--highlight);
+            border-radius: 12px;
+            padding: 24px;
+            margin-top: 24px;
+            display: none;
+        }
+        .result-section.active { display: block; animation: fadeIn 0.5s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .result-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 16px;
+            margin-top: 16px;
+        }
+        .result-card {
+            background: var(--bg-input);
+            border-radius: 10px;
+            padding: 20px;
+            text-align: center;
+            border: 1px solid var(--border);
+        }
+        .result-card .name { color: var(--highlight); font-size: 1.1em; margin-bottom: 8px; font-weight: 600; }
+        .result-card .percentage {
+            font-size: 2.5em;
+            font-weight: bold;
+            color: var(--danger);
+            margin: 8px 0;
+        }
+        .result-card .detail {
+            font-size: 0.85em;
+            color: var(--text-dim);
+            line-height: 1.8;
+            text-align: left;
+            margin-top: 10px;
+        }
+        .highlight-box {
+            background: rgba(59, 130, 246, 0.1);
+            border: 1px solid var(--info);
+            border-radius: 8px;
+            padding: 16px;
+            margin: 12px 0;
+            font-size: 0.9em;
+        }
+        .warning-box {
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid var(--danger);
+            border-radius: 8px;
+            padding: 16px;
+            margin: 12px 0;
+            font-size: 0.9em;
+        }
+        .note {
+            font-size: 0.85em;
+            color: var(--text-dim);
+            padding: 14px;
+            background: rgba(245, 158, 11, 0.05);
+            border-radius: 8px;
+            margin-top: 12px;
+            border-left: 3px solid var(--highlight);
+        }
+        .progress-bar {
+            height: 8px;
+            background: var(--bg-input);
+            border-radius: 4px;
+            overflow: hidden;
+            margin-top: 8px;
+        }
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--danger), var(--highlight));
+            border-radius: 4px;
+            transition: width 0.8s ease;
+        }
+        .rule-section {
+            background: var(--bg-rule);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 28px;
+            margin-bottom: 24px;
+        }
+        .rule-section h2 {
+            color: var(--highlight);
+            font-size: 1.3em;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .rule-section p, .rule-section li {
+            color: var(--text-dim);
+            font-size: 0.95em;
+            line-height: 1.8;
+        }
+        .rule-section ul { margin-left: 24px; margin-top: 10px; }
+        .rule-section li { margin-bottom: 8px; }
+        .rule-section strong { color: var(--text); }
+        .principle-box {
+            background: var(--bg-input);
+            border-radius: 10px;
+            padding: 20px;
+            margin: 16px 0;
+            border: 1px solid var(--border);
+        }
+        .principle-box h4 {
+            color: var(--info);
+            margin-bottom: 10px;
+            font-size: 1em;
+        }
+        .principle-box p {
+            color: var(--text-dim);
+            font-size: 0.9em;
+            line-height: 1.7;
+        }
+        .tag {
+            display: inline-block;
+            padding: 2px 10px;
+            border-radius: 20px;
+            font-size: 0.8em;
+            font-weight: 600;
+            margin-left: 8px;
+        }
+        .tag-founder { background: rgba(245, 158, 11, 0.2); color: var(--highlight); border: 1px solid var(--highlight); }
+        .tag-partner { background: rgba(59, 130, 246, 0.2); color: var(--info); border: 1px solid var(--info); }
+        .tag-advisor { background: rgba(148, 163, 184, 0.2); color: var(--text-dim); border: 1px solid var(--text-dim); }
+        .tag-external { background: rgba(34, 197, 94, 0.2); color: var(--success); border: 1px solid var(--success); }
+        .vesting-info {
+            background: var(--bg-input);
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 20px;
+            font-size: 0.9em;
+            border: 1px solid var(--border);
+        }
+        .vesting-info h4 { color: var(--highlight); margin-bottom: 12px; }
+        .vesting-info ul { margin-left: 20px; color: var(--text-dim); }
+        .vesting-info li { margin-bottom: 8px; }
+        .comparison-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 16px 0;
+            font-size: 0.9em;
+        }
+        .comparison-table th, .comparison-table td {
+            padding: 12px 16px;
+            text-align: left;
+            border: 1px solid var(--border);
+        }
+        .comparison-table th {
+            background: var(--bg-input);
+            color: var(--highlight);
+            font-weight: 600;
+        }
+        .comparison-table td { color: var(--text-dim); }
+        .comparison-table tr:nth-child(even) { background: rgba(255,255,255,0.02); }
+        .divider {
+            height: 2px;
+            background: linear-gradient(90deg, transparent, var(--highlight), transparent);
+            margin: 40px 0;
+            border: none;
+        }
+        .module-badge {
+            display: inline-block;
+            padding: 4px 14px;
+            border-radius: 20px;
+            font-size: 0.85em;
+            font-weight: 600;
+            margin-bottom: 12px;
+        }
+        .badge-equity { background: rgba(239, 68, 68, 0.15); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.3); }
+        .badge-project { background: rgba(34, 197, 94, 0.15); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.3); }
+    </style>
+</head>
+<body>
+    <!-- ========== 访问过期提示层 ========== -->
+    <div class="lock-screen" id="expiredScreen" style="display:none;">
+        <div class="lock-card">
+            <div class="lock-icon">⏰</div>
+            <div class="lock-title">访问链接已过期</div>
+            <div class="lock-subtitle" style="color:#ef4444; font-weight:bold;">已更新密码，需打开要问管理员</div>
+            <div class="lock-question" style="text-align:center; border:none; background:transparent;">
+                当前分享链接已超过 7 天有效期，<br>请联系管理员获取最新访问链接。
+            </div>
+            <button class="lock-btn" onclick="showAdminPanel()">🔧 管理员续期</button>
+        </div>
+    </div>
+
+    <!-- ========== 管理员续期面板 ========== -->
+    <div class="lock-screen" id="adminScreen" style="display:none;">
+        <div class="lock-card">
+            <div class="lock-icon">🔧</div>
+            <div class="lock-title">管理员续期</div>
+            <div class="lock-subtitle">生成新的分享链接</div>
+            <div class="lock-question">
+                <span class="lock-question-label">管理员密码</span>
+                <input type="password" class="lock-input" id="adminPasswordInput" placeholder="请输入管理员密码" autocomplete="off">
+            </div>
+            <div class="lock-question">
+                <span class="lock-question-label">有效期（天）</span>
+                <input type="number" class="lock-input" id="adminDaysInput" value="7" min="1" max="30">
+            </div>
+            <div class="lock-error-msg" id="adminErrorMsg">管理员密码错误</div>
+            <button class="lock-btn" onclick="generateShareLink()">🔗 生成新链接</button>
+            <div class="lock-hint" id="generatedLink" style="margin-top:16px; color:#22c55e; word-break:break-all; display:none;"></div>
+            <button class="lock-btn" onclick="backToExpired()" style="margin-top:12px; background:linear-gradient(135deg,#475569,#64748b);">返回</button>
+        </div>
+    </div>
+
+    <!-- ========== 密码验证层 ========== -->
+    <div class="lock-screen" id="lockScreen">
+        <div class="lock-card">
+            <div class="lock-icon">🔒</div>
+            <div class="lock-title">上海团队股权与项目收益计算器</div>
+            <div class="lock-subtitle">请输入访问密码以解锁</div>
+            <div class="lock-question">
+                <span class="lock-question-label">🔑 访问密码问题</span>
+                团队共有几个人？
+            </div>
+            <input type="text" class="lock-input" id="passwordInput" placeholder="请输入答案" autocomplete="off">
+            <div class="lock-error-msg" id="errorMsg">密码错误，请重试</div>
+            <button class="lock-btn" onclick="checkPassword()">🔓 解锁访问</button>
+            <div class="lock-hint">提示：答案是一个英文单词，全小写</div>
+        </div>
+    </div>
+
+    <!-- ========== 主内容 ========== -->
+    <div class="container" id="mainContent" style="opacity:0; transition: opacity 0.6s ease;">
+        <h1>🎯 上海团队股权与项目收益计算器</h1>
+        <p class="subtitle">模块一：公司股权分配 | 模块二：项目独立核算收益分配 | 全员兼职 | 统一系数 0.5~1.5</p>
+
+        <!-- ==================== 模块一：公司股权分配（优先） ==================== -->
+        <div class="module-badge badge-equity">📌 模块一：公司股权分配（优先）</div>
+
+        <div class="rule-section">
+            <h2>📋 公司股权分配规则说明</h2>
+
+            <div class="principle-box">
+                <h4>一、为什么采用「贡献值」分配股权？</h4>
+                <p>上海团队为<strong>全员兼职</strong>状态。若单纯按出资比例分配，会出现「出钱多但不管事的人控股，出力多但没钱的人沦为打工者」的结构性矛盾。创业公司的核心价值来自<strong>持续投入</strong>（时间、精力、资源），而非一次性资金。因此，我们将「资金」「人力」「责任」全部折算为可比较的贡献值，按总贡献值分配股权。</p>
+            </div>
+
+            <div class="principle-box">
+                <h4>二、为什么全员兼职状态下，人力贡献要设置投入度系数？</h4>
+                <p>兼职意味着：</p>
+                <ul>
+                    <li>主业收入未放弃，创业失败的机会成本极低；</li>
+                    <li>每周可投入时间有限（通常 10~20 小时），产出不稳定；</li>
+                    <li>可随时退出，对公司的绑定弱于全职。</li>
+                </ul>
+                <p>因此，兼职人力贡献必须设置<strong>投入度系数（β）</strong>，避免「周末干两天，股权拿一半」的不公平。创始人虽也兼职，但因承担<strong>最终责任</strong>（产品成败、团队管理、对外担责），通过<strong>责任系数（ζ）</strong>予以补偿。</p>
+            </div>
+
+            <div class="principle-box">
+                <h4>三、为什么资金要设置「溢价系数（α）」？</h4>
+                <p>早期创业资金具有<strong>不可替代性</strong>和<strong>高风险性</strong>：公司账上没钱，团队立刻停摆；这笔钱若投资失败，出资人血本无归。因此，实际出资金额不是按 1:1 计入贡献，而是乘以溢价系数（α），体现早期资金的稀缺价值。创始人出钱，既承担了资金风险，又承担了经营风险，双重加成。</p>
+            </div>
+
+            <div class="principle-box">
+                <h4>四、为什么创始人必须拥有控制权？</h4>
+                <p>股权分配不仅是「分蛋糕」，更是「决策权」的分配。创始人作为项目发起人和最终责任人，必须在重大决策（融资、方向调整、核心人事）上拥有一票决定权。若计算结果创始人股权低于 51%，需通过<strong>AB 股设计</strong>或<strong>一致行动人协议</strong>补足控制权。这不是特权，而是<strong>效率保障</strong>——避免多个兼职合伙人因意见分歧导致公司瘫痪。</p>
+            </div>
+
+            <div class="principle-box">
+                <h4>五、为什么预留「期权池」且由创始人代持？</h4>
+                <p>预留 10%~20% 期权池用于：</p>
+                <ul>
+                    <li>现有合伙人从兼职转为全职时，按全职标准追加股权；</li>
+                    <li>未来吸引核心人才加入上海团队；</li>
+                    <li>融资前缓冲，避免稀释后创始人失去控制权。</li>
+                </ul>
+                <p>期权池由创始人代持，未释放前不享有对应分红权，仅作为「未来可分配额度」存在。</p>
+            </div>
+
+            <div class="principle-box">
+                <h4>六、为什么系数统一为「默认 1.0，浮动 ±0.5」？</h4>
+                <p>所有系数（α、β、γ、δ、ζ）统一采用 <strong>0.5 ~ 1.5</strong> 的范围，默认 1.0，原因如下：</p>
+                <ul>
+                    <li><strong>降低理解成本：</strong>所有系数在同一尺度上，合伙人无需记忆不同系数的不同范围；</li>
+                    <li><strong>1.0 是基准线：</strong>表示「标准值」，高于 1.0 为溢价，低于 1.0 为折价，直观易懂；</li>
+                    <li><strong>避免过度复杂：</strong>±0.5 的浮动区间已足够体现差异（最大 3 倍差距：1.5 / 0.5 = 3），无需更宽的区间；</li>
+                    <li><strong>协商成本低：</strong>合伙人只需讨论「这个系数应该比标准高还是低」，而非争论「这个系数应该给 2.0 还是 3.5」。</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="section">
+            <div class="section-title">📐 股权分配公式体系</div>
+
+            <div class="formula-box">
+                <div style="margin-bottom:12px; color:#fff; font-weight:bold; font-size:1.05em;">【第一层】个人总贡献值</div>
+                <span class="var">总贡献值</span> = (<span class="var">资金贡献</span> + <span class="var">人力贡献</span>) × <span class="var">ζ</span>
+            </div>
+
+            <div class="formula-box">
+                <div style="margin-bottom:12px; color:#fff; font-weight:bold; font-size:1.05em;">【第二层】各贡献项拆解</div>
+                <span class="var">资金贡献</span> = 实际出资金额 × <span class="var">α</span><br>
+                <span class="desc">→ α = 资金溢价系数（0.5~1.5）。α > 1 表示资金稀缺溢价，α < 1 表示资金充裕折价。</span><br><br>
+
+                <span class="var">人力贡献</span> = 投入月数 × <span class="var">兼职人力基准</span> × <span class="var">β</span> × <span class="var">γ</span> × <span class="var">δ</span><br>
+                <span class="desc">→ β = 投入度系数（0.5~1.5）：时间投入强度；γ = 风险系数（0.5~1.5）：承担风险程度；δ = 岗位责任系数（0.5~1.5）：岗位重要性。</span><br><br>
+
+                <span class="var">ζ</span> = 最终责任系数（0.5~1.5）<br>
+                <span class="desc">→ ζ 是对（资金+人力）总贡献的再调整。ζ > 1 表示承担最终责任，ζ = 1 表示标准责任，ζ < 1 表示责任较轻。</span>
+            </div>
+
+            <div class="formula-box">
+                <div style="margin-bottom:12px; color:#fff; font-weight:bold; font-size:1.05em;">【第三层】股权比例</div>
+                <span class="var">股权比例</span> = <span class="var">个人总贡献值</span> ÷ <span class="var">全体总贡献值</span> × (<span class="num">100%</span> − 期权池比例)
+            </div>
+        </div>
+
+        <div class="section">
+            <div class="section-title">🔧 股权分配系数浮动参考表（统一 0.5 ~ 1.5，默认 1.0）</div>
+            <table class="coefficient-table">
+                <tr>
+                    <th style="width:8%">符号</th>
+                    <th style="width:14%">系数名称</th>
+                    <th style="width:12%">统一范围</th>
+                    <th style="width:10%">默认</th>
+                    <th style="width:28%">作用描述</th>
+                    <th style="width:28%">公式中的影响</th>
+                </tr>
+                <tr>
+                    <td><strong style="color:#93c5fd">α</strong></td>
+                    <td>资金溢价系数</td>
+                    <td class="range">0.5 ~ 1.5</td>
+                    <td>1.0</td>
+                    <td>早期资金的稀缺性与风险补偿。资金越难筹、风险越高，α 越高。</td>
+                    <td class="formula-impact">乘在出资金额上。α=1.5 意味着出 10 万算 15 万贡献；α=0.5 意味着出 10 万只算 5 万。</td>
+                </tr>
+                <tr>
+                    <td><strong style="color:#93c5fd">β</strong></td>
+                    <td>投入度系数</td>
+                    <td class="range">0.5 ~ 1.5</td>
+                    <td>1.0</td>
+                    <td>时间投入强度。全职 All-in 为 1.5，标准兼职为 1.0，顾问式参与为 0.5。</td>
+                    <td class="formula-impact">乘在人力贡献上。β=1.5 意味着同等月数，人力价值放大 1.5 倍；β=0.5 意味着只算一半。</td>
+                </tr>
+                <tr>
+                    <td><strong style="color:#93c5fd">γ</strong></td>
+                    <td>风险系数</td>
+                    <td class="range">0.5 ~ 1.5</td>
+                    <td>1.0</td>
+                    <td>承担创业失败风险的程度。放弃主业全职投入为 1.5，兼职保留主业为 1.0，无风险为 0.5。</td>
+                    <td class="formula-impact">乘在人力贡献上。γ=1.5 意味着承担高风险者的人力价值放大 1.5 倍。</td>
+                </tr>
+                <tr>
+                    <td><strong style="color:#93c5fd">δ</strong></td>
+                    <td>岗位责任系数</td>
+                    <td class="range">0.5 ~ 1.5</td>
+                    <td>1.0</td>
+                    <td>岗位对公司成败的影响程度。与 A 公司分红权重逻辑一致：制作人 1.5，技术 1.2，策划 1.0，顾问 0.8。</td>
+                    <td class="formula-impact">乘在人力贡献上。δ=1.5 意味着关键岗位的人力价值放大 1.5 倍。</td>
+                </tr>
+                <tr>
+                    <td><strong style="color:#93c5fd">ζ</strong></td>
+                    <td>最终责任系数</td>
+                    <td class="range">0.5 ~ 1.5</td>
+                    <td>1.0</td>
+                    <td>对公司最终成败承担的责任。创始人/制作人为 1.5（兜底），普通合伙人为 1.0，顾问为 0.8。</td>
+                    <td class="formula-impact">乘在（资金+人力）总贡献上。ζ=1.5 意味着总贡献放大 1.5 倍；ζ=0.5 意味着总贡献减半。</td>
+                </tr>
+            </table>
+            <div class="note">
+                <strong>💡 系数使用口诀：</strong>所有系数默认 1.0（标准值），高于 1.0 为溢价奖励，低于 1.0 为折价惩罚。合伙人协商时只需讨论「这个系数应该比 1.0 高还是低」，无需记忆不同范围。
+            </div>
+        </div>
+
+        <div class="section">
+            <div class="section-title">📝 填入上海团队数据（股权分配）</div>
+
+            <div class="member-card">
+                <div class="member-title">⚙️ 全局参数</div>
+                <div class="grid-3">
+                    <div class="input-group">
+                        <label>资金溢价系数 α</label>
+                        <input type="number" id="eq_alpha" step="0.1" value="1.5" min="0.5" max="1.5">
+                        <div class="range-hint">早期资金稀缺，建议 1.2~1.5</div>
+                    </div>
+                    <div class="input-group">
+                        <label>兼职人力基准（万元/人/月）</label>
+                        <input type="number" id="eq_labor_base" step="0.5" value="1.0" min="0.5" max="5">
+                        <div class="range-hint">兼职时间投入的协商估值</div>
+                    </div>
+                    <div class="input-group">
+                        <label>期权池预留比例 %</label>
+                        <input type="number" id="eq_option_pool" step="1" value="15" min="5" max="30">
+                        <div class="range-hint">用于未来全职化/核心人才</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="member-card">
+                <div class="member-title">👑 创始人（制作人）<span class="tag tag-founder">出钱+出力+担责</span></div>
+                <div class="grid-2">
+                    <div>
+                        <div class="input-group">
+                            <label>实际出资金额（万元）</label>
+                            <input type="number" id="eq_f1_cash" step="1" value="30" min="0">
+                        </div>
+                        <div class="input-group">
+                            <label>投入月数</label>
+                            <input type="number" id="eq_f1_months" step="1" value="6" min="0">
+                        </div>
+                    </div>
+                    <div>
+                        <div class="input-group">
+                            <label>投入度系数 β</label>
+                            <input type="number" id="eq_f1_beta" step="0.1" value="1.2" min="0.5" max="1.5">
+                            <div class="range-hint">创始人投入度高，建议 1.2~1.5</div>
+                        </div>
+                        <div class="input-group">
+                            <label>风险系数 γ</label>
+                            <input type="number" id="eq_f1_gamma" step="0.1" value="1.5" min="0.5" max="1.5">
+                            <div class="range-hint">承担最终经营风险，建议 1.5</div>
+                        </div>
+                        <div class="input-group">
+                            <label>岗位责任系数 δ</label>
+                            <input type="number" id="eq_f1_delta" step="0.1" value="1.5" min="0.5" max="1.5">
+                            <div class="range-hint">最终决策者，建议 1.5</div>
+                        </div>
+                        <div class="input-group">
+                            <label>最终责任系数 ζ</label>
+                            <input type="number" id="eq_f1_zeta" step="0.1" value="1.5" min="0.5" max="1.5">
+                            <div class="range-hint">项目成败兜底，建议 1.5</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="member-card">
+                <div class="member-title">💻 技术负责人 <span class="tag tag-partner">只出力（兼职）</span></div>
+                <div class="grid-2">
+                    <div>
+                        <div class="input-group">
+                            <label>实际出资金额（万元）</label>
+                            <input type="number" id="eq_f2_cash" step="1" value="0" min="0">
+                        </div>
+                        <div class="input-group">
+                            <label>投入月数</label>
+                            <input type="number" id="eq_f2_months" step="1" value="6" min="0">
+                        </div>
+                    </div>
+                    <div>
+                        <div class="input-group">
+                            <label>投入度系数 β</label>
+                            <input type="number" id="eq_f2_beta" step="0.1" value="1.0" min="0.5" max="1.5">
+                            <div class="range-hint">标准兼职投入，建议 1.0</div>
+                        </div>
+                        <div class="input-group">
+                            <label>风险系数 γ</label>
+                            <input type="number" id="eq_f2_gamma" step="0.1" value="1.0" min="0.5" max="1.5">
+                            <div class="range-hint">未放弃主业，建议 1.0</div>
+                        </div>
+                        <div class="input-group">
+                            <label>岗位责任系数 δ</label>
+                            <input type="number" id="eq_f2_delta" step="0.1" value="1.2" min="0.5" max="1.5">
+                            <div class="range-hint">技术兜底，建议 1.2</div>
+                        </div>
+                        <div class="input-group">
+                            <label>最终责任系数 ζ</label>
+                            <input type="number" id="eq_f2_zeta" step="0.1" value="1.0" min="0.5" max="1.5">
+                            <div class="range-hint">普通合伙人，建议 1.0</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="member-card">
+                <div class="member-title">🎮 策划负责人 <span class="tag tag-partner">只出力（兼职）</span></div>
+                <div class="grid-2">
+                    <div>
+                        <div class="input-group">
+                            <label>实际出资金额（万元）</label>
+                            <input type="number" id="eq_f3_cash" step="1" value="0" min="0">
+                        </div>
+                        <div class="input-group">
+                            <label>投入月数</label>
+                            <input type="number" id="eq_f3_months" step="1" value="6" min="0">
+                        </div>
+                    </div>
+                    <div>
+                        <div class="input-group">
+                            <label>投入度系数 β</label>
+                            <input type="number" id="eq_f3_beta" step="0.1" value="1.0" min="0.5" max="1.5">
+                            <div class="range-hint">标准兼职投入，建议 1.0</div>
+                        </div>
+                        <div class="input-group">
+                            <label>风险系数 γ</label>
+                            <input type="number" id="eq_f3_gamma" step="0.1" value="1.0" min="0.5" max="1.5">
+                            <div class="range-hint">未放弃主业，建议 1.0</div>
+                        </div>
+                        <div class="input-group">
+                            <label>岗位责任系数 δ</label>
+                            <input type="number" id="eq_f3_delta" step="0.1" value="1.0" min="0.5" max="1.5">
+                            <div class="range-hint">标准岗位，建议 1.0</div>
+                        </div>
+                        <div class="input-group">
+                            <label>最终责任系数 ζ</label>
+                            <input type="number" id="eq_f3_zeta" step="0.1" value="1.0" min="0.5" max="1.5">
+                            <div class="range-hint">普通合伙人，建议 1.0</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="member-card">
+                <div class="member-title">🎨 美术顾问 <span class="tag tag-advisor">顾问角色</span></div>
+                <div class="grid-2">
+                    <div>
+                        <div class="input-group">
+                            <label>实际出资金额（万元）</label>
+                            <input type="number" id="eq_f4_cash" step="1" value="0" min="0">
+                        </div>
+                        <div class="input-group">
+                            <label>投入月数（折算）</label>
+                            <input type="number" id="eq_f4_months" step="1" value="6" min="0">
+                            <div class="range-hint">顾问按实际参与月数折算</div>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="input-group">
+                            <label>投入度系数 β</label>
+                            <input type="number" id="eq_f4_beta" step="0.1" value="0.8" min="0.5" max="1.5">
+                            <div class="range-hint">顾问角色投入较低，建议 0.8</div>
+                        </div>
+                        <div class="input-group">
+                            <label>风险系数 γ</label>
+                            <input type="number" id="eq_f4_gamma" step="0.1" value="0.8" min="0.5" max="1.5">
+                            <div class="range-hint">顾问无风险承担，建议 0.8</div>
+                        </div>
+                        <div class="input-group">
+                            <label>岗位责任系数 δ</label>
+                            <input type="number" id="eq_f4_delta" step="0.1" value="0.8" min="0.5" max="1.5">
+                            <div class="range-hint">顾问建议 0.8</div>
+                        </div>
+                        <div class="input-group">
+                            <label>最终责任系数 ζ</label>
+                            <input type="number" id="eq_f4_zeta" step="0.1" value="0.8" min="0.5" max="1.5">
+                            <div class="range-hint">顾问责任较轻，建议 0.8</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <button class="btn-calc" onclick="calculateEquity()">🚀 计算公司股权分配方案</button>
+        </div>
+
+        <div class="section result-section" id="equityResultSection">
+            <div class="section-title">📊 公司股权分配计算结果</div>
+            <div class="result-grid" id="equityResultGrid"></div>
+
+            <div class="warning-box" id="equityControlWarning" style="display:none; margin-top:20px;">
+                <strong style="color:var(--danger);">⚠️ 控制权预警</strong><br>
+                <span id="equityWarningText"></span>
+            </div>
+
+            <div class="highlight-box" style="margin-top:20px;">
+                <strong style="color:var(--highlight);">📌 股权分配建议</strong><br>
+                <span id="equityAdvice"></span>
+            </div>
+
+            <div class="vesting-info">
+                <h4>⏳ 股权成熟（Vesting）方案</h4>
+                <ul>
+                    <li><strong>创始人：</strong>4 年成熟，满 1 年成熟 25%，之后按月成熟。已实缴资金对应股权不受 Vesting 限制，人力贡献部分受 Vesting 约束。</li>
+                    <li><strong>技术 / 策划：</strong>4 年成熟，满 1 年成熟 25%。若 6 个月内离职，未成熟股权由公司按 0 元回购；满 1 年后离职，按已成熟比例保留。</li>
+                    <li><strong>美术顾问：</strong>建议不直接工商登记，先签顾问协议 + 期权承诺。若 6 个月内转为全职合伙人，从期权池按全职标准释放股权。</li>
+                    <li><strong>全职化触发：</strong>任何合伙人从兼职转全职时，人力贡献重新按投入度系数 β=1.5、风险系数 γ=1.5 计算，差额部分从期权池释放。</li>
+                    <li><strong>退出回购：</strong>未成熟股权由公司按「实际出资额原价」或「公司净资产 × 0.5~1.5 系数」回购；因严重违规被解雇，可取消全部未发放股权。</li>
+                </ul>
+            </div>
+
+            <div class="note" style="margin-top:16px;">
+                <strong>⚠️ 重要提示：</strong>本计算结果为<strong>理论股权比例</strong>，用于合伙人之间的协商依据。实际工商注册时，建议创始人持股 ≥ 51% 以保障控制权。若计算结果创始人低于 51%，可通过以下方式补足：（1）提高资金溢价系数 α 或增加出资额；（2）设置 AB 股（创始人 1 股 10 票）；（3）签署一致行动人协议，技术 + 策划委托投票权给创始人。期权池由创始人代持，未来释放时稀释各股东同比例股份。
+            </div>
+        </div>
+
+        <hr class="divider">
+
+        <!-- ==================== 模块二：项目独立核算收益分配 ==================== -->
+        <div class="module-badge badge-project">📌 模块二：项目独立核算收益分配</div>
+
+        <div class="rule-section">
+            <h2>📋 项目独立核算规则说明</h2>
+
+            <div class="principle-box">
+                <h4>一、为什么采用「项目独立核算」？</h4>
+                <p>上海团队为<strong>全员兼职</strong>状态。若所有收益都通过公司股权分红，会出现以下问题：</p>
+                <ul>
+                    <li>兼职人员被绑定在公司股权上，退出机制复杂，容易产生「人走股留」的纠纷；</li>
+                    <li>外部优秀的策划、程序、美术希望参与单个项目，但不愿意承担公司长期风险；</li>
+                    <li>公司股权一旦分配，后续项目的人员变动难以调整，灵活性极差。</li>
+                </ul>
+                <p><strong>项目独立核算制</strong>的核心逻辑是：以「单个项目」为核算单元，按项目周期计算每个人的贡献值，项目结束后按贡献比例分配项目利润。人员不绑定公司股权，只绑定项目收益。</p>
+            </div>
+
+            <div class="principle-box">
+                <h4>二、项目核算 vs 公司股权：关键区别</h4>
+                <table class="comparison-table">
+                    <tr>
+                        <th>维度</th>
+                        <th>公司股权制</th>
+                        <th>项目独立核算制</th>
+                    </tr>
+                    <tr>
+                        <td><strong>绑定对象</strong></td>
+                        <td>绑定公司，长期持有</td>
+                        <td>绑定项目，项目结束即结算</td>
+                    </tr>
+                    <tr>
+                        <td><strong>收益来源</strong></td>
+                        <td>公司年度利润分红</td>
+                        <td>单个项目利润分成</td>
+                    </tr>
+                    <tr>
+                        <td><strong>退出机制</strong></td>
+                        <td>复杂（股权回购、估值谈判）</td>
+                        <td>简单（项目结束自动结算）</td>
+                    </tr>
+                    <tr>
+                        <td><strong>外部人员参与</strong></td>
+                        <td>需入股或雇佣</td>
+                        <td>按项目签约，灵活参与</td>
+                    </tr>
+                    <tr>
+                        <td><strong>多项目并行</strong></td>
+                        <td>股权比例不变，难以激励新项目</td>
+                        <td>每个项目独立核算，公平透明</td>
+                    </tr>
+                    <tr>
+                        <td><strong>适合场景</strong></td>
+                        <td>全职团队、长期绑定</td>
+                        <td>兼职团队、项目制协作</td>
+                    </tr>
+                </table>
+            </div>
+
+            <div class="principle-box">
+                <h4>三、外部人员如何按项目参与？</h4>
+                <p>当项目需要外部策划、程序、美术或其他岗位支持时：</p>
+                <ul>
+                    <li><strong>不进入公司股权：</strong>外部人员不持有公司任何股份，不享有公司长期分红权；</li>
+                    <li><strong>按项目签约：</strong>签署《项目合作协议》，明确项目周期、投入时间、岗位职责、收益分成比例；</li>
+                    <li><strong>独立核算：</strong>外部人员的贡献值与本项目其他成员统一计算，按同一套公式分配项目利润；</li>
+                    <li><strong>项目结束即结算：</strong>项目利润核算完成后，按约定比例支付外部人员收益，合作关系终止（可续约下一个项目）。</li>
+                </ul>
+            </div>
+
+            <div class="principle-box">
+                <h4>四、项目结束后如何结算？</h4>
+                <p>项目结算遵循「贡献清算 → 利润核算 → 收益分配」三步：</p>
+                <ul>
+                    <li><strong>贡献清算：</strong>项目结束后，所有参与人员的出资金额、投入月数、岗位责任等按本公式统一核算，生成各自的贡献值；</li>
+                    <li><strong>利润核算：</strong>项目总收入（流水扣除渠道费、平台分成等）减去项目总成本（研发、运营、服务器、外包等），得出项目净利润；</li>
+                    <li><strong>收益分配：</strong>项目净利润按贡献值比例分配给各参与人员。可选择一次性发放，或按里程碑（上线后 30%、盈利后 40%、稳定后 30%）分期发放。</li>
+                </ul>
+            </div>
+
+            <div class="principle-box">
+                <h4>五、多项目并行如何核算？</h4>
+                <p>若团队同时推进多个项目：</p>
+                <ul>
+                    <li>每个项目<strong>独立建账、独立核算、独立分配</strong>；</li>
+                    <li>同一个人可以在项目 A 中占 30% 贡献，在项目 B 中占 15% 贡献，互不影响；</li>
+                    <li>项目 A 盈利、项目 B 亏损，盈利项目正常分配，亏损项目无收益（不交叉补贴）；</li>
+                    <li>创始人/核心团队若持续参与多个项目，其收益随项目成功数量累积，而非依赖单一股权比例。</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="section">
+            <div class="section-title">📐 项目收益分配公式</div>
+            <div class="formula-box">
+                <span class="var">项目净利润</span> = <span class="var">项目总收入</span> − <span class="var">项目总成本</span><br>
+                <span class="desc">（项目总收入 = 流水 − 渠道费 − 平台分成 − 税费；项目总成本 = 研发 + 运营 + 服务器 + 外包等）</span>
+            </div>
+            <div class="formula-box">
+                <span class="var">个人项目贡献值</span> = (<span class="var">资金贡献</span> + <span class="var">人力贡献</span>) × <span class="var">ζ</span><br><br>
+                <span class="var">资金贡献</span> = 项目出资金额 × <span class="var">α</span><br>
+                <span class="var">人力贡献</span> = 项目投入月数 × <span class="var">项目人力基准</span> × <span class="var">β</span> × <span class="var">γ</span> × <span class="var">δ</span><br><br>
+                <span class="var">个人项目收益</span> = <span class="var">项目净利润</span> × (<span class="var">个人贡献值</span> ÷ <span class="var">全体贡献值</span>) × <span class="var">η</span><br>
+                <span class="desc">→ η = 里程碑系数（0.5~1.5）。产品上线、盈利等节点可上调。</span>
+            </div>
+        </div>
+
+        <div class="section">
+            <div class="section-title">📝 填入项目与团队数据（收益分配）</div>
+
+            <div class="member-card">
+                <div class="member-title">📁 项目基础信息</div>
+                <div class="grid-3">
+                    <div class="input-group">
+                        <label>项目名称</label>
+                        <input type="text" id="pj_name" value="Brick Ball Fun" placeholder="输入项目名称">
+                    </div>
+                    <div class="input-group">
+                        <label>项目预估净利润（万元）</label>
+                        <input type="number" id="pj_profit" step="10" value="100" min="0">
+                        <div class="range-hint">用于计算各成员的收益金额</div>
+                    </div>
+                    <div class="input-group">
+                        <label>项目人力基准（万元/人/月）</label>
+                        <input type="number" id="pj_labor_base" step="0.5" value="1.0" min="0.5" max="5">
+                        <div class="range-hint">兼职时间投入的协商估值</div>
+                    </div>
+                </div>
+                <div class="grid-2" style="margin-top:12px;">
+                    <div class="input-group">
+                        <label>里程碑系数 η</label>
+                        <input type="number" id="pj_eta" step="0.1" value="1.0" min="0.5" max="1.5">
+                        <div class="range-hint">项目阶段：立项 0.8 / 上线 1.2 / 盈利 1.5</div>
+                    </div>
+                    <div class="input-group">
+                        <label>资金溢价系数 α（全局）</label>
+                        <input type="number" id="pj_alpha" step="0.1" value="1.0" min="0.5" max="1.5">
+                        <div class="range-hint">项目资金稀缺性：充裕 0.8 / 标准 1.0 / 稀缺 1.5</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="member-card">
+                <div class="member-title">👑 创始人（制作人）<span class="tag tag-founder">出钱+出力+担责</span></div>
+                <div class="grid-2">
+                    <div>
+                        <div class="input-group">
+                            <label>项目出资金额（万元）</label>
+                            <input type="number" id="pj_f1_cash" step="1" value="30" min="0">
+                        </div>
+                        <div class="input-group">
+                            <label>项目投入月数</label>
+                            <input type="number" id="pj_f1_months" step="1" value="6" min="0">
+                        </div>
+                    </div>
+                    <div>
+                        <div class="input-group">
+                            <label>投入度系数 β</label>
+                            <input type="number" id="pj_f1_beta" step="0.1" value="1.2" min="0.5" max="1.5">
+                        </div>
+                        <div class="input-group">
+                            <label>风险系数 γ</label>
+                            <input type="number" id="pj_f1_gamma" step="0.1" value="1.5" min="0.5" max="1.5">
+                        </div>
+                        <div class="input-group">
+                            <label>岗位责任系数 δ</label>
+                            <input type="number" id="pj_f1_delta" step="0.1" value="1.5" min="0.5" max="1.5">
+                        </div>
+                        <div class="input-group">
+                            <label>最终责任系数 ζ</label>
+                            <input type="number" id="pj_f1_zeta" step="0.1" value="1.5" min="0.5" max="1.5">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="member-card">
+                <div class="member-title">💻 技术负责人 <span class="tag tag-partner">只出力（兼职）</span></div>
+                <div class="grid-2">
+                    <div>
+                        <div class="input-group">
+                            <label>项目出资金额（万元）</label>
+                            <input type="number" id="pj_f2_cash" step="1" value="0" min="0">
+                        </div>
+                        <div class="input-group">
+                            <label>项目投入月数</label>
+                            <input type="number" id="pj_f2_months" step="1" value="6" min="0">
+                        </div>
+                    </div>
+                    <div>
+                        <div class="input-group">
+                            <label>投入度系数 β</label>
+                            <input type="number" id="pj_f2_beta" step="0.1" value="1.0" min="0.5" max="1.5">
+                        </div>
+                        <div class="input-group">
+                            <label>风险系数 γ</label>
+                            <input type="number" id="pj_f2_gamma" step="0.1" value="1.0" min="0.5" max="1.5">
+                        </div>
+                        <div class="input-group">
+                            <label>岗位责任系数 δ</label>
+                            <input type="number" id="pj_f2_delta" step="0.1" value="1.2" min="0.5" max="1.5">
+                        </div>
+                        <div class="input-group">
+                            <label>最终责任系数 ζ</label>
+                            <input type="number" id="pj_f2_zeta" step="0.1" value="1.0" min="0.5" max="1.5">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="member-card">
+                <div class="member-title">🎮 策划负责人 <span class="tag tag-partner">只出力（兼职）</span></div>
+                <div class="grid-2">
+                    <div>
+                        <div class="input-group">
+                            <label>项目出资金额（万元）</label>
+                            <input type="number" id="pj_f3_cash" step="1" value="0" min="0">
+                        </div>
+                        <div class="input-group">
+                            <label>项目投入月数</label>
+                            <input type="number" id="pj_f3_months" step="1" value="6" min="0">
+                        </div>
+                    </div>
+                    <div>
+                        <div class="input-group">
+                            <label>投入度系数 β</label>
+                            <input type="number" id="pj_f3_beta" step="0.1" value="1.0" min="0.5" max="1.5">
+                        </div>
+                        <div class="input-group">
+                            <label>风险系数 γ</label>
+                            <input type="number" id="pj_f3_gamma" step="0.1" value="1.0" min="0.5" max="1.5">
+                        </div>
+                        <div class="input-group">
+                            <label>岗位责任系数 δ</label>
+                            <input type="number" id="pj_f3_delta" step="0.1" value="1.0" min="0.5" max="1.5">
+                        </div>
+                        <div class="input-group">
+                            <label>最终责任系数 ζ</label>
+                            <input type="number" id="pj_f3_zeta" step="0.1" value="1.0" min="0.5" max="1.5">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="member-card">
+                <div class="member-title">🎨 美术顾问 <span class="tag tag-advisor">顾问角色</span></div>
+                <div class="grid-2">
+                    <div>
+                        <div class="input-group">
+                            <label>项目出资金额（万元）</label>
+                            <input type="number" id="pj_f4_cash" step="1" value="0" min="0">
+                        </div>
+                        <div class="input-group">
+                            <label>项目投入月数（折算）</label>
+                            <input type="number" id="pj_f4_months" step="1" value="6" min="0">
+                        </div>
+                    </div>
+                    <div>
+                        <div class="input-group">
+                            <label>投入度系数 β</label>
+                            <input type="number" id="pj_f4_beta" step="0.1" value="0.8" min="0.5" max="1.5">
+                        </div>
+                        <div class="input-group">
+                            <label>风险系数 γ</label>
+                            <input type="number" id="pj_f4_gamma" step="0.1" value="0.8" min="0.5" max="1.5">
+                        </div>
+                        <div class="input-group">
+                            <label>岗位责任系数 δ</label>
+                            <input type="number" id="pj_f4_delta" step="0.1" value="0.8" min="0.5" max="1.5">
+                        </div>
+                        <div class="input-group">
+                            <label>最终责任系数 ζ</label>
+                            <input type="number" id="pj_f4_zeta" step="0.1" value="0.8" min="0.5" max="1.5">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="member-card" style="border: 2px dashed var(--success); opacity: 0.85;">
+                <div class="member-title">🌐 外部人员（示例）<span class="tag tag-external">可按项目参与</span></div>
+                <div class="grid-2">
+                    <div>
+                        <div class="input-group">
+                            <label>项目出资金额（万元）</label>
+                            <input type="number" id="pj_f5_cash" step="1" value="0" min="0">
+                        </div>
+                        <div class="input-group">
+                            <label>项目投入月数</label>
+                            <input type="number" id="pj_f5_months" step="1" value="3" min="0">
+                        </div>
+                    </div>
+                    <div>
+                        <div class="input-group">
+                            <label>投入度系数 β</label>
+                            <input type="number" id="pj_f5_beta" step="0.1" value="1.0" min="0.5" max="1.5">
+                        </div>
+                        <div class="input-group">
+                            <label>风险系数 γ</label>
+                            <input type="number" id="pj_f5_gamma" step="0.1" value="0.8" min="0.5" max="1.5">
+                        </div>
+                        <div class="input-group">
+                            <label>岗位责任系数 δ</label>
+                            <input type="number" id="pj_f5_delta" step="0.1" value="1.0" min="0.5" max="1.5">
+                        </div>
+                        <div class="input-group">
+                            <label>最终责任系数 ζ</label>
+                            <input type="number" id="pj_f5_zeta" step="0.1" value="0.8" min="0.5" max="1.5">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <button class="btn-calc" onclick="calculateProject()">🚀 计算项目收益分配方案</button>
+        </div>
+
+        <div class="section result-section" id="projectResultSection">
+            <div class="section-title">📊 项目收益分配计算结果</div>
+            <div class="result-grid" id="projectResultGrid"></div>
+
+            <div class="highlight-box" style="margin-top:20px;">
+                <strong style="color:var(--highlight);">📌 项目结算建议</strong><br>
+                <span id="projectSettlementAdvice"></span>
+            </div>
+
+            <div class="vesting-info">
+                <h4>📋 项目合作协议核心条款建议</h4>
+                <ul>
+                    <li><strong>项目周期：</strong>明确项目起止时间，以月为单位计算投入。项目结束后自动结算，不累积历史权益。</li>
+                    <li><strong>贡献确认：</strong>每月由项目经理（创始人）确认各成员的投入月数、产出质量，作为贡献值核算依据。</li>
+                    <li><strong>收益发放：</strong>建议分三期发放——项目上线后 30%、项目盈利后 40%、项目稳定运营后 30%。若项目失败，已投入成本按约定比例分担。</li>
+                    <li><strong>外部人员：</strong>签署《项目合作协议》而非劳动合同或股权协议，明确「项目结束即合作关系终止」，可续约下一个项目。</li>
+                    <li><strong>多项目并行：</strong>同一人可在多个项目中独立核算，各项目贡献值互不影响，收益分别结算。</li>
+                    <li><strong>争议解决：</strong>贡献值核算以本公式为准，系数由项目启动前全体参与者协商确定并书面确认，项目期间不随意调整。</li>
+                </ul>
+            </div>
+
+            <div class="note" style="margin-top:16px;">
+                <strong>⚠️ 重要提示：</strong>本计算结果为<strong>单个项目的理论收益分配比例</strong>，用于项目启动前的合伙人协商依据。实际执行时，建议：（1）项目启动前所有参与者签署《项目合作协议》，书面确认各自的系数与投入承诺；（2）每月记录实际投入，项目结束后按实际投入重新核算；（3）若项目需要追加人员，新成员的系数由现有全体参与者协商确定，从项目总利润中划拨份额；（4）项目净利润以财务核算为准，建议聘请第三方或指定专人负责项目账目。
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ========== 7天有效期 Token 验证 ==========
+        const ADMIN_PASSWORD = 'shadmin2026';
+        const ACCESS_PASSWORD = 'shanghai';
+
+        function getTokenFromUrl() {
+            const hash = window.location.hash.replace(/^#/, '');
+            const params = new URLSearchParams(hash);
+            return params.get('token');
+        }
+
+        function generateToken(days) {
+            const expires = Date.now() + days * 24 * 60 * 60 * 1000;
+            const check = String(expires).split('').reduce((a, b) => a + parseInt(b, 10), 0);
+            return btoa(expires + ':' + check);
+        }
+
+        function validateToken(token) {
+            if (!token) return false;
+            try {
+                const decoded = atob(token);
+                const [expiresStr, checkStr] = decoded.split(':');
+                if (!expiresStr || !checkStr) return false;
+                const check = String(expiresStr).split('').reduce((a, b) => a + parseInt(b, 10), 0);
+                if (check !== parseInt(checkStr, 10)) return false;
+                return Date.now() < parseInt(expiresStr, 10);
+            } catch (e) {
+                return false;
+            }
+        }
+
+        function getTokenExpireText(token) {
+            try {
+                const decoded = atob(token);
+                const [expiresStr] = decoded.split(':');
+                return new Date(parseInt(expiresStr, 10)).toLocaleString('zh-CN');
+            } catch (e) {
+                return '';
+            }
+        }
+
+        function initAccess() {
+            const token = getTokenFromUrl();
+            const lockScreen = document.getElementById('lockScreen');
+            const expiredScreen = document.getElementById('expiredScreen');
+
+            if (!token) {
+                lockScreen.style.display = 'none';
+                expiredScreen.style.display = 'flex';
+                return;
+            }
+
+            if (validateToken(token)) {
+                lockScreen.style.display = 'flex';
+                expiredScreen.style.display = 'none';
+            } else {
+                lockScreen.style.display = 'none';
+                expiredScreen.style.display = 'flex';
+            }
+        }
+
+        // ========== 密码验证 ==========
+        function checkPassword() {
+            const input = document.getElementById('passwordInput').value.trim().toLowerCase();
+            const errorMsg = document.getElementById('errorMsg');
+            const lockScreen = document.getElementById('lockScreen');
+            const mainContent = document.getElementById('mainContent');
+
+            if (input === ACCESS_PASSWORD) {
+                lockScreen.classList.add('hidden');
+                mainContent.style.opacity = '1';
+                errorMsg.classList.remove('show');
+            } else {
+                document.getElementById('passwordInput').classList.add('error');
+                errorMsg.classList.add('show');
+                setTimeout(() => {
+                    document.getElementById('passwordInput').classList.remove('error');
+                }, 500);
+            }
+        }
+
+        document.getElementById('passwordInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') checkPassword();
+        });
+
+        // ========== 管理员续期 ==========
+        function showAdminPanel() {
+            document.getElementById('expiredScreen').style.display = 'none';
+            document.getElementById('adminScreen').style.display = 'flex';
+            document.getElementById('adminErrorMsg').classList.remove('show');
+        }
+
+        function backToExpired() {
+            document.getElementById('adminScreen').style.display = 'none';
+            document.getElementById('expiredScreen').style.display = 'flex';
+        }
+
+        function generateShareLink() {
+            const pwd = document.getElementById('adminPasswordInput').value.trim();
+            const days = parseInt(document.getElementById('adminDaysInput').value, 10) || 7;
+            const errorMsg = document.getElementById('adminErrorMsg');
+            const linkBox = document.getElementById('generatedLink');
+
+            if (pwd !== ADMIN_PASSWORD) {
+                errorMsg.classList.add('show');
+                linkBox.style.display = 'none';
+                return;
+            }
+
+            errorMsg.classList.remove('show');
+            const token = generateToken(days);
+            const baseUrl = window.location.origin + window.location.pathname;
+            const newUrl = baseUrl + '#token=' + encodeURIComponent(token);
+            const expireText = getTokenExpireText(token);
+
+            linkBox.innerHTML = `<strong>✅ 新链接已生成（有效期至 ${expireText}）：</strong><br><br>${newUrl}<br><br><button class="lock-btn" onclick="copyLink()">📋 复制链接</button>`;
+            linkBox.style.display = 'block';
+            window._currentShareLink = newUrl;
+        }
+
+        function copyLink() {
+            if (window._currentShareLink) {
+                navigator.clipboard.writeText(window._currentShareLink).then(() => {
+                    alert('链接已复制到剪贴板');
+                }).catch(() => {
+                    prompt('请手动复制以下链接：', window._currentShareLink);
+                });
+            }
+        }
+
+        document.getElementById('adminPasswordInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') generateShareLink();
+        });
+
+        initAccess();
+
+        // ========== 股权分配计算 ==========
+        function calculateEquity() {
+            const alpha = parseFloat(document.getElementById('eq_alpha').value) || 1.5;
+            const laborBase = parseFloat(document.getElementById('eq_labor_base').value) || 1.0;
+            const optionPoolPct = parseFloat(document.getElementById('eq_option_pool').value) || 15;
+
+            const members = [
+                {
+                    id: 'f1', name: '创始人（制作人）', role: 'founder',
+                    cash: parseFloat(document.getElementById('eq_f1_cash').value) || 0,
+                    months: parseFloat(document.getElementById('eq_f1_months').value) || 6,
+                    beta: parseFloat(document.getElementById('eq_f1_beta').value) || 1.2,
+                    gamma: parseFloat(document.getElementById('eq_f1_gamma').value) || 1.5,
+                    delta: parseFloat(document.getElementById('eq_f1_delta').value) || 1.5,
+                    zeta: parseFloat(document.getElementById('eq_f1_zeta').value) || 1.5
+                },
+                {
+                    id: 'f2', name: '技术负责人', role: 'tech',
+                    cash: parseFloat(document.getElementById('eq_f2_cash').value) || 0,
+                    months: parseFloat(document.getElementById('eq_f2_months').value) || 6,
+                    beta: parseFloat(document.getElementById('eq_f2_beta').value) || 1.0,
+                    gamma: parseFloat(document.getElementById('eq_f2_gamma').value) || 1.0,
+                    delta: parseFloat(document.getElementById('eq_f2_delta').value) || 1.2,
+                    zeta: parseFloat(document.getElementById('eq_f2_zeta').value) || 1.0
+                },
+                {
+                    id: 'f3', name: '策划负责人', role: 'design',
+                    cash: parseFloat(document.getElementById('eq_f3_cash').value) || 0,
+                    months: parseFloat(document.getElementById('eq_f3_months').value) || 6,
+                    beta: parseFloat(document.getElementById('eq_f3_beta').value) || 1.0,
+                    gamma: parseFloat(document.getElementById('eq_f3_gamma').value) || 1.0,
+                    delta: parseFloat(document.getElementById('eq_f3_delta').value) || 1.0,
+                    zeta: parseFloat(document.getElementById('eq_f3_zeta').value) || 1.0
+                },
+                {
+                    id: 'f4', name: '美术顾问', role: 'art',
+                    cash: parseFloat(document.getElementById('eq_f4_cash').value) || 0,
+                    months: parseFloat(document.getElementById('eq_f4_months').value) || 6,
+                    beta: parseFloat(document.getElementById('eq_f4_beta').value) || 0.8,
+                    gamma: parseFloat(document.getElementById('eq_f4_gamma').value) || 0.8,
+                    delta: parseFloat(document.getElementById('eq_f4_delta').value) || 0.8,
+                    zeta: parseFloat(document.getElementById('eq_f4_zeta').value) || 0.8
+                }
+            ];
+
+            let totalContribution = 0;
+            const results = members.map(m => {
+                const capitalContribution = m.cash * alpha;
+                const laborContribution = m.months * laborBase * m.beta * m.gamma * m.delta;
+                const baseContribution = capitalContribution + laborContribution;
+                const total = baseContribution * m.zeta;
+                totalContribution += total;
+                return { ...m, capitalContribution, laborContribution, baseContribution, total };
+            });
+
+            const availablePool = 100 - optionPoolPct;
+            const finalResults = results.map(r => {
+                const equityRatio = (r.total / totalContribution) * availablePool;
+                return { ...r, equityRatio };
+            });
+
+            const grid = document.getElementById('equityResultGrid');
+            grid.innerHTML = '';
+            const colors = ['#ef4444', '#3b82f6', '#22c55e', '#f59e0b'];
+
+            finalResults.forEach((r, i) => {
+                const card = document.createElement('div');
+                card.className = 'result-card';
+                card.innerHTML = `
+                    <div class="name">${r.name}</div>
+                    <div class="percentage">${r.equityRatio.toFixed(1)}%</div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: ${r.equityRatio}%; background: ${colors[i]}"></div>
+                    </div>
+                    <div class="detail">
+                        资金贡献: ${r.capitalContribution.toFixed(1)}万<br>
+                        人力贡献: ${r.laborContribution.toFixed(1)}万<br>
+                        基础贡献: ${r.baseContribution.toFixed(1)}万<br>
+                        责任调整后: ${r.total.toFixed(1)}万<br>
+                        <strong>系数: α=${alpha} β=${r.beta} γ=${r.gamma} δ=${r.delta} ζ=${r.zeta}</strong>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+
+            const optionCard = document.createElement('div');
+            optionCard.className = 'result-card';
+            optionCard.style.border = '2px dashed var(--highlight)';
+            optionCard.innerHTML = `
+                <div class="name">📦 期权池（预留）</div>
+                <div class="percentage">${optionPoolPct}%</div>
+                <div class="progress-bar">
+                    <div class="progress-fill" style="width: ${optionPoolPct}%; background: linear-gradient(90deg, #f5a623, #f59e0b)"></div>
+                </div>
+                <div class="detail">
+                    用于未来全职化<br>
+                    核心人才吸引<br>
+                    融资前缓冲稀释<br>
+                    <strong>由创始人代持</strong>
+                </div>
+            `;
+            grid.appendChild(optionCard);
+
+            const founder = finalResults.find(r => r.role === 'founder');
+            const warningBox = document.getElementById('equityControlWarning');
+            const warningText = document.getElementById('equityWarningText');
+
+            if (founder.equityRatio < 51) {
+                warningBox.style.display = 'block';
+                warningText.innerHTML = `创始人当前理论股权为 <strong>${founder.equityRatio.toFixed(1)}%</strong>，低于 51% 安全控制权线。<br>
+                建议调整方案：<br>
+                1. 提高资金溢价系数 α 至 ${(alpha * 1.1).toFixed(1)}，或创始人追加出资；<br>
+                2. 提高创始人投入度系数 β 至 ${(founder.beta * 1.1).toFixed(1)}；<br>
+                3. 工商注册时设置 AB 股（创始人 1 股 10 票）；<br>
+                4. 签署一致行动人协议，技术 + 策划委托投票权给创始人。`;
+            } else {
+                warningBox.style.display = 'none';
+            }
+
+            const advice = document.getElementById('equityAdvice');
+            let adviceText = '';
+
+            if (founder.equityRatio >= 51 && founder.equityRatio < 67) {
+                adviceText = `✅ <strong>相对控股状态：</strong>创始人持股 ${founder.equityRatio.toFixed(1)}%，拥有日常经营决策权。<br>
+                重大事项（融资、并购、修改章程）需 2/3 以上表决权，建议通过一致行动人协议或 AB 股补足至 67%。`;
+            } else if (founder.equityRatio >= 67) {
+                adviceText = `✅ <strong>绝对控股状态：</strong>创始人持股 ${founder.equityRatio.toFixed(1)}%，拥有绝对控制权。<br>
+                建议将期权池用于绑定技术 / 策划全职化：当合伙人转全职时，人力贡献重新按投入度系数 β=1.5、风险系数 γ=1.5 计算，差额从期权池释放。`;
+            } else {
+                adviceText = `⚠️ <strong>控制权不足：</strong>创始人持股 ${founder.equityRatio.toFixed(1)}%，建议优先通过上述预警方案补足控制权。`;
+            }
+
+            const tech = finalResults.find(r => r.role === 'tech');
+            const design = finalResults.find(r => r.role === 'design');
+            const techFulltime = (tech.equityRatio * 2.5).toFixed(1);
+            const designFulltime = (design.equityRatio * 2.5).toFixed(1);
+
+            adviceText += `<br><br>📈 <strong>全职化模拟：</strong><br>
+            • 若技术负责人转全职（β→1.5, γ→1.5），股权将从 ${tech.equityRatio.toFixed(1)}% 升至约 ${techFulltime}%，差额从期权池释放；<br>
+            • 若策划负责人转全职（β→1.5, γ→1.5），股权将从 ${design.equityRatio.toFixed(1)}% 升至约 ${designFulltime}%，差额从期权池释放。`;
+
+            advice.innerHTML = adviceText;
+
+            document.getElementById('equityResultSection').classList.add('active');
+            document.getElementById('equityResultSection').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // ========== 项目收益分配计算 ==========
+        function calculateProject() {
+            const alpha = parseFloat(document.getElementById('pj_alpha').value) || 1.0;
+            const eta = parseFloat(document.getElementById('pj_eta').value) || 1.0;
+            const laborBase = parseFloat(document.getElementById('pj_labor_base').value) || 1.0;
+            const projectProfit = parseFloat(document.getElementById('pj_profit').value) || 100;
+            const projectName = document.getElementById('pj_name').value || '本项目';
+
+            const members = [
+                {
+                    id: 'f1', name: '创始人（制作人）', role: 'founder',
+                    cash: parseFloat(document.getElementById('pj_f1_cash').value) || 0,
+                    months: parseFloat(document.getElementById('pj_f1_months').value) || 6,
+                    beta: parseFloat(document.getElementById('pj_f1_beta').value) || 1.2,
+                    gamma: parseFloat(document.getElementById('pj_f1_gamma').value) || 1.5,
+                    delta: parseFloat(document.getElementById('pj_f1_delta').value) || 1.5,
+                    zeta: parseFloat(document.getElementById('pj_f1_zeta').value) || 1.5
+                },
+                {
+                    id: 'f2', name: '技术负责人', role: 'tech',
+                    cash: parseFloat(document.getElementById('pj_f2_cash').value) || 0,
+                    months: parseFloat(document.getElementById('pj_f2_months').value) || 6,
+                    beta: parseFloat(document.getElementById('pj_f2_beta').value) || 1.0,
+                    gamma: parseFloat(document.getElementById('pj_f2_gamma').value) || 1.0,
+                    delta: parseFloat(document.getElementById('pj_f2_delta').value) || 1.2,
+                    zeta: parseFloat(document.getElementById('pj_f2_zeta').value) || 1.0
+                },
+                {
+                    id: 'f3', name: '策划负责人', role: 'design',
+                    cash: parseFloat(document.getElementById('pj_f3_cash').value) || 0,
+                    months: parseFloat(document.getElementById('pj_f3_months').value) || 6,
+                    beta: parseFloat(document.getElementById('pj_f3_beta').value) || 1.0,
+                    gamma: parseFloat(document.getElementById('pj_f3_gamma').value) || 1.0,
+                    delta: parseFloat(document.getElementById('pj_f3_delta').value) || 1.0,
+                    zeta: parseFloat(document.getElementById('pj_f3_zeta').value) || 1.0
+                },
+                {
+                    id: 'f4', name: '美术顾问', role: 'art',
+                    cash: parseFloat(document.getElementById('pj_f4_cash').value) || 0,
+                    months: parseFloat(document.getElementById('pj_f4_months').value) || 6,
+                    beta: parseFloat(document.getElementById('pj_f4_beta').value) || 0.8,
+                    gamma: parseFloat(document.getElementById('pj_f4_gamma').value) || 0.8,
+                    delta: parseFloat(document.getElementById('pj_f4_delta').value) || 0.8,
+                    zeta: parseFloat(document.getElementById('pj_f4_zeta').value) || 0.8
+                },
+                {
+                    id: 'f5', name: '外部人员', role: 'external',
+                    cash: parseFloat(document.getElementById('pj_f5_cash').value) || 0,
+                    months: parseFloat(document.getElementById('pj_f5_months').value) || 3,
+                    beta: parseFloat(document.getElementById('pj_f5_beta').value) || 1.0,
+                    gamma: parseFloat(document.getElementById('pj_f5_gamma').value) || 0.8,
+                    delta: parseFloat(document.getElementById('pj_f5_delta').value) || 1.0,
+                    zeta: parseFloat(document.getElementById('pj_f5_zeta').value) || 0.8
+                }
+            ];
+
+            const activeMembers = members.filter(m => m.months > 0 || m.cash > 0);
+
+            let totalContribution = 0;
+            const results = activeMembers.map(m => {
+                const capitalContribution = m.cash * alpha;
+                const laborContribution = m.months * laborBase * m.beta * m.gamma * m.delta;
+                const baseContribution = capitalContribution + laborContribution;
+                const total = baseContribution * m.zeta;
+                totalContribution += total;
+                return { ...m, capitalContribution, laborContribution, baseContribution, total };
+            });
+
+            const finalResults = results.map(r => {
+                const profitRatio = (r.total / totalContribution) * 100;
+                const profitAmount = projectProfit * (profitRatio / 100) * eta;
+                return { ...r, profitRatio, profitAmount };
+            });
+
+            const grid = document.getElementById('projectResultGrid');
+            grid.innerHTML = '';
+            const colors = ['#ef4444', '#3b82f6', '#22c55e', '#f59e0b', '#a855f7'];
+            const roleLabels = {
+                founder: '<span style="color:var(--highlight); font-size:0.8em;">创始人</span>',
+                tech: '<span style="color:var(--info); font-size:0.8em;">技术</span>',
+                design: '<span style="color:var(--success); font-size:0.8em;">策划</span>',
+                art: '<span style="color:#f59e0b; font-size:0.8em;">美术顾问</span>',
+                external: '<span style="color:#a855f7; font-size:0.8em;">外部人员</span>'
+            };
+
+            finalResults.forEach((r, i) => {
+                const card = document.createElement('div');
+                card.className = 'result-card';
+                card.innerHTML = `
+                    <div class="name">${r.name} ${roleLabels[r.role] || ''}</div>
+                    <div class="percentage">${r.profitRatio.toFixed(1)}%</div>
+                    <div style="font-size:1.4em; color:var(--success); font-weight:bold; margin:4px 0;">
+                        ≈ ${r.profitAmount.toFixed(1)} 万元
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: ${r.profitRatio}%; background: ${colors[i % colors.length]}"></div>
+                    </div>
+                    <div class="detail">
+                        资金贡献: ${r.capitalContribution.toFixed(1)}万<br>
+                        人力贡献: ${r.laborContribution.toFixed(1)}万<br>
+                        基础贡献: ${r.baseContribution.toFixed(1)}万<br>
+                        责任调整后: ${r.total.toFixed(1)}万<br>
+                        <strong>系数: α=${alpha} β=${r.beta} γ=${r.gamma} δ=${r.delta} ζ=${r.zeta} η=${eta}</strong>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+
+            const advice = document.getElementById('projectSettlementAdvice');
+            const founder = finalResults.find(r => r.role === 'founder');
+            const totalExternal = finalResults.filter(r => r.role === 'external').reduce((s, r) => s + r.profitRatio, 0);
+
+            let adviceText = `<strong>「${projectName}」</strong>预估净利润 <strong>${projectProfit} 万元</strong>，按当前系数分配如下：<br><br>`;
+            adviceText += `• <strong>创始人</strong>获得约 <strong>${founder.profitAmount.toFixed(1)} 万元</strong>（${founder.profitRatio.toFixed(1)}%），因其出资 + 高投入度 + 承担最终责任，收益占比最高。<br>`;
+
+            if (totalExternal > 0) {
+                adviceText += `• <strong>外部人员</strong>合计获得约 <strong>${(projectProfit * totalExternal / 100 * eta).toFixed(1)} 万元</strong>（${totalExternal.toFixed(1)}%），项目结束后合作关系终止，可续约下一项目。<br>`;
+            }
+
+            adviceText += `<br><strong>📌 建议结算方式：</strong><br>`;
+            adviceText += `1. 项目上线后 7 日内，发放各成员收益的 30%（约 ${(projectProfit * 0.3).toFixed(1)} 万元）；<br>`;
+            adviceText += `2. 项目首月盈利后，发放各成员收益的 40%（约 ${(projectProfit * 0.4).toFixed(1)} 万元）；<br>`;
+            adviceText += `3. 项目稳定运营 3 个月后，发放剩余 30%（约 ${(projectProfit * 0.3).toFixed(1)} 万元）。<br>`;
+            adviceText += `<br><strong>🔄 下一个项目复用：</strong>本项目的系数和分配规则可直接复用到下一个项目，各成员在新项目中的投入、出资、系数可重新协商确定。`;
+
+            advice.innerHTML = adviceText;
+
+            document.getElementById('projectResultSection').classList.add('active');
+            document.getElementById('projectResultSection').scrollIntoView({ behavior: 'smooth' });
+        }
+    </script>
+</body>
+</html>
